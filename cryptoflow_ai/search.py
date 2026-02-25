@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -140,9 +141,40 @@ class SerperXSearch:
 class XSearchWithFallback:
     """Primary Tavily search with automatic fallback to Serper."""
 
-    def __init__(self, tavily_api_key: str = "", serper_api_key: str = "") -> None:
+    def __init__(
+        self,
+        tavily_api_key: str = "",
+        serper_api_key: str = "",
+        tavily_retries: int = 2,
+        serper_retries: int = 1,
+        retry_delay_seconds: float = 1.0,
+    ) -> None:
         self.tavily = TavilyXSearch(tavily_api_key) if tavily_api_key else None
         self.serper = SerperXSearch(serper_api_key) if serper_api_key else None
+        self.tavily_retries = max(0, tavily_retries)
+        self.serper_retries = max(0, serper_retries)
+        self.retry_delay_seconds = max(0.0, retry_delay_seconds)
+
+    def _search_with_retries(self, provider: str, topic: str) -> dict[str, Any]:
+        if provider == "tavily":
+            client = self.tavily
+            retries = self.tavily_retries
+        else:
+            client = self.serper
+            retries = self.serper_retries
+
+        if not client:
+            raise RuntimeError(f"{provider} client is not configured")
+
+        last_exc: Exception | None = None
+        for attempt in range(retries + 1):
+            try:
+                return client.search_last_7_days(topic)
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                if attempt < retries:
+                    time.sleep(self.retry_delay_seconds)
+        raise RuntimeError(f"{provider} failed after {retries + 1} attempts: {last_exc}")
 
     def search_last_7_days(self, topic: str) -> dict[str, Any]:
         if not self.tavily and not self.serper:
@@ -151,7 +183,7 @@ class XSearchWithFallback:
         errors: list[str] = []
         if self.tavily:
             try:
-                result = self.tavily.search_last_7_days(topic)
+                result = self._search_with_retries("tavily", topic)
                 result["fallback_used"] = False
                 return result
             except Exception as exc:  # noqa: BLE001
@@ -159,7 +191,7 @@ class XSearchWithFallback:
 
         if self.serper:
             try:
-                result = self.serper.search_last_7_days(topic)
+                result = self._search_with_retries("serper", topic)
                 result["fallback_used"] = bool(self.tavily)
                 return result
             except Exception as exc:  # noqa: BLE001

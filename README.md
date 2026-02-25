@@ -8,6 +8,7 @@ Twitter 推文半自动化选题与撰文
 ## 功能
 - 输入主题关键词
 - 搜索 X 过去 7 天相关内容（通过 Tavily 搜索替代直接 X API）
+- Tavily 默认重试 2 次（网络抖动容错）
 - Tavily 不可用时自动降级到 Serper
 - 按互动信号（likes/reposts/replies）+ 搜索相关度进行热度排序
 - 输出 Top 结果并保存到 `data/*.json`
