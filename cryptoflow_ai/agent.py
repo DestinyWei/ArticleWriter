@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
 from .config import Settings
 from .models import RankedPost, SearchReport
-from .search import TavilyXSearch, extract_engagement, extract_handle, parse_date
+from .search import XSearchWithFallback, extract_engagement, extract_handle, parse_date
 
 
 class CryptoFlowAgent:
@@ -16,7 +15,10 @@ class CryptoFlowAgent:
 
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or Settings.from_env()
-        self.searcher = TavilyXSearch(api_key=self.settings.tavily_api_key)
+        self.searcher = XSearchWithFallback(
+            tavily_api_key=self.settings.tavily_api_key,
+            serper_api_key=self.settings.serper_api_key,
+        )
 
     @staticmethod
     def _score(likes: int, reposts: int, replies: int, source_score: float) -> float:
@@ -76,6 +78,8 @@ class CryptoFlowAgent:
             topic=topic,
             start_date=start_date.isoformat(),
             end_date=end_date.isoformat(),
+            search_provider=str(raw.get("provider", "unknown")),
+            fallback_used=bool(raw.get("fallback_used", False)),
             total_candidates=len(results),
             top_posts=top_posts,
             raw_results=results,

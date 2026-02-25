@@ -15,7 +15,7 @@ st.caption("输入主题关键词，抓取 X (Twitter) 过去 7 天讨论热度�
 
 with st.sidebar:
     st.subheader("配置")
-    st.write("请在环境变量中设置 `TAVILY_API_KEY`。")
+    st.write("请在环境变量中设置 `TAVILY_API_KEY`，可选 `SERPER_API_KEY` 作为降级通道。")
 
 
 topic = st.text_input("主题关键词", placeholder="例如：Bitcoin ETF、AI Agent、Solana")
@@ -32,6 +32,10 @@ if search_btn:
                 out_path = agent.save_report(report)
 
             st.success(f"完成，结果已保存到: {out_path}")
+            st.caption(
+                f"搜索通道: {report.search_provider}"
+                + (" (已触发 Tavily -> Serper 降级)" if report.fallback_used else "")
+            )
             st.subheader("Top 结果")
             if not report.top_posts:
                 st.info("未检索到符合条件的 X 内容，请尝试更具体的主题。")

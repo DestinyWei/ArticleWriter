@@ -1,4 +1,4 @@
-"""Search utilities backed by Tavily."""
+"""Search utilities for X content with provider fallback."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import requests
 from langchain_core.runnables import RunnableLambda
 from tavily import TavilyClient
 
@@ -53,6 +54,13 @@ def parse_date(value: str | None) -> datetime | None:
         return None
 
 
+def build_last_7_days_payload(topic: str) -> dict[str, str]:
+    now = datetime.now(UTC)
+    start = (now - timedelta(days=7)).date().isoformat()
+    end = now.date().isoformat()
+    return {"topic": topic, "start_date": start, "end_date": end}
+
+
 class TavilyXSearch:
     """Searches x.com posts using Tavily via a LangChain Runnable."""
 
@@ -78,11 +86,83 @@ class TavilyXSearch:
             include_answer=False,
             include_raw_content=False,
         )
-        result["query"] = query
-        return result
+        return {"provider": "tavily", "query": query, "results": result.get("results", [])}
 
     def search_last_7_days(self, topic: str) -> dict[str, Any]:
-        now = datetime.now(UTC)
-        start = (now - timedelta(days=7)).date().isoformat()
-        end = now.date().isoformat()
-        return self.chain.invoke({"topic": topic, "start_date": start, "end_date": end})
+        payload = build_last_7_days_payload(topic)
+        return self.chain.invoke(payload)
+
+
+class SerperXSearch:
+    """Searches x.com posts via Serper Google Search API."""
+
+    def __init__(self, api_key: str) -> None:
+        self.api_key = api_key
+        self.chain = RunnableLambda(self._search)
+
+    def _search(self, payload: dict[str, Any]) -> dict[str, Any]:
+        topic = payload["topic"]
+        start_date = payload["start_date"]
+        end_date = payload["end_date"]
+        query = (
+            f"site:x.com ({topic}) (viral OR trending OR highest engagement) "
+            f"after:{start_date} before:{end_date}"
+        )
+
+        response = requests.post(
+            "https://google.serper.dev/search",
+            headers={"X-API-KEY": self.api_key, "Content-Type": "application/json"},
+            json={"q": query, "num": 20},
+            timeout=20,
+        )
+        response.raise_for_status()
+        data = response.json()
+
+        organic = data.get("organic", [])
+        normalized: list[dict[str, Any]] = []
+        for row in organic:
+            normalized.append(
+                {
+                    "url": row.get("link", ""),
+                    "title": row.get("title", ""),
+                    "content": row.get("snippet", ""),
+                    "published_date": row.get("date"),
+                    "score": 0.0,
+                }
+            )
+        return {"provider": "serper", "query": query, "results": normalized}
+
+    def search_last_7_days(self, topic: str) -> dict[str, Any]:
+        payload = build_last_7_days_payload(topic)
+        return self.chain.invoke(payload)
+
+
+class XSearchWithFallback:
+    """Primary Tavily search with automatic fallback to Serper."""
+
+    def __init__(self, tavily_api_key: str = "", serper_api_key: str = "") -> None:
+        self.tavily = TavilyXSearch(tavily_api_key) if tavily_api_key else None
+        self.serper = SerperXSearch(serper_api_key) if serper_api_key else None
+
+    def search_last_7_days(self, topic: str) -> dict[str, Any]:
+        if not self.tavily and not self.serper:
+            raise ValueError("No search provider configured. Set TAVILY_API_KEY or SERPER_API_KEY.")
+
+        errors: list[str] = []
+        if self.tavily:
+            try:
+                result = self.tavily.search_last_7_days(topic)
+                result["fallback_used"] = False
+                return result
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"tavily failed: {exc}")
+
+        if self.serper:
+            try:
+                result = self.serper.search_last_7_days(topic)
+                result["fallback_used"] = bool(self.tavily)
+                return result
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"serper failed: {exc}")
+
+        raise RuntimeError("; ".join(errors))

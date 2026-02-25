@@ -27,6 +27,8 @@ class SearchReport(BaseModel):
     generated_at: datetime = Field(default_factory=datetime.utcnow)
     start_date: str
     end_date: str
+    search_provider: str
+    fallback_used: bool = False
     total_candidates: int
     top_posts: list[RankedPost]
     raw_results: list[dict[str, Any]]
