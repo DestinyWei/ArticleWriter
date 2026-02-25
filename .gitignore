@@ -1,0 +1,19 @@
+# Python cache
+__pycache__/
+.pycache/
+*.py[cod]
+
+# Virtual env
+.venv/
+venv/
+
+# Secrets
+.env
+
+# Runtime output
+data/*.json
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
