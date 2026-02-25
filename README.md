@@ -26,6 +26,9 @@ pip install -r requirements.txt
 ```env
 TAVILY_API_KEY=your_tavily_key
 SERPER_API_KEY=your_serper_key
+TAVILY_RETRIES=2
+SERPER_RETRIES=1
+RETRY_DELAY_SECONDS=1.0
 ```
 至少配置一个 key。若同时配置，默认优先 Tavily，失败时自动切换到 Serper。
 

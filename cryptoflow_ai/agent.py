@@ -18,6 +18,9 @@ class CryptoFlowAgent:
         self.searcher = XSearchWithFallback(
             tavily_api_key=self.settings.tavily_api_key,
             serper_api_key=self.settings.serper_api_key,
+            tavily_retries=self.settings.tavily_retries,
+            serper_retries=self.settings.serper_retries,
+            retry_delay_seconds=self.settings.retry_delay_seconds,
         )
 
     @staticmethod
