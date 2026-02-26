@@ -1,57 +1,27 @@
-# ArticleWriter
-Twitter 推文半自动化选题与撰文
+# ArticleWriter Monorepo
 
-## CryptoFlow AI
-
-基于 **LangChain Runnable + Tavily/Serper** 的 AI Agent 基础框架，用于抓取 X(Twitter) 近 7 天某个主题的高讨论内容，并保存为 JSON。
-
-## 功能
-- 输入主题关键词
-- 搜索 X 过去 7 天相关内容（通过 Tavily 搜索替代直接 X API）
-- Tavily 默认重试 2 次（网络抖动容错）
-- Tavily 不可用时自动降级到 Serper
-- 按互动信号（likes/reposts/replies）+ 搜索相关度进行热度排序
-- 输出 Top 结果并保存到 `data/*.json`
-- 提供 Streamlit 可视化界面
-
-## 安装
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-## 配置
-在项目根目录创建 `.env`：
-```env
-TAVILY_API_KEY=your_tavily_key
-SERPER_API_KEY=your_serper_key
-TAVILY_RETRIES=2
-SERPER_RETRIES=1
-RETRY_DELAY_SECONDS=1.0
-```
-至少配置一个 key。若同时配置，默认优先 Tavily，失败时自动切换到 Serper。
-
-## 运行
-```bash
-streamlit run app.py
-```
+该仓库采用多子项目结构，便于在同一仓库下并行迭代多个能力模块。
 
 ## 目录结构
-```text
-.
-├── app.py
-├── cryptoflow_ai
-│   ├── __init__.py
-│   ├── agent.py
-│   ├── config.py
-│   ├── models.py
-│   └── search.py
-├── data
-├── README.md
-└── requirements.txt
-```
 
-## 说明
-- Tavily/Serper 都使用 `site:x.com` 策略模拟对 X 内容实时搜索。
-- “讨论度最高”为启发式评分，不等价于 X 官方全量排名；可在 `cryptoflow_ai/agent.py` 调整权重。
+- `projects/cryptoflow-ai`: 已完成的子项目（X 热点发现与选题）
+- `projects/<new-subproject>`: 后续新增子项目
+- `shared/`: 可复用脚本/组件（预留）
+- `docs/`: 架构与路线文档（预留）
+
+## 当前子项目
+
+### CryptoFlow AI
+
+路径：`projects/cryptoflow-ai`
+
+启动：
+
+```bash
+cd projects/cryptoflow-ai
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+streamlit run app.py
+```

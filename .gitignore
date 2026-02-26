@@ -11,7 +11,7 @@ venv/
 .env
 
 # Runtime output
-data/*.json
+projects/*/data/*.json
 
 # OS / editor
 .DS_Store

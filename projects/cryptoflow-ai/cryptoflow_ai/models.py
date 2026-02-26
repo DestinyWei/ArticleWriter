@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -13,11 +13,23 @@ class RankedPost(BaseModel):
     url: str
     title: str
     content: str
-    published_date: str | None = None
-    author_handle: str | None = None
+    published_date: Optional[str] = None
+    author_handle: Optional[str] = None
     likes: int = 0
     reposts: int = 0
+    quotes: int = 0
     replies: int = 0
+    interaction_confidence: str = "低"
+    raw_heat_score: float = 0.0
+    raw_final_score: float = 0.0
+    heat_score: float = 0.0
+    final_score: float = 0.0
+    hours_passed: float = 0.0
+    identity_boost_applied: bool = False
+    big_reposter_signal: bool = False
+    blue_check_count_estimate: int = 0
+    trending_narrative: str = ""
+    core_conflict_point: str = ""
     engagement_score: float = 0.0
     source_score: float = 0.0
 

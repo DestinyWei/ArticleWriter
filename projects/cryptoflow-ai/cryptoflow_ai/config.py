@@ -31,13 +31,17 @@ def _env_float(name: str, default: float) -> float:
         raise ValueError(f"Invalid {name}: {value}. Expected float.") from exc
 
 
-@dataclass(slots=True)
+@dataclass
 class Settings:
     tavily_api_key: str = ""
     serper_api_key: str = ""
     tavily_retries: int = 2
     serper_retries: int = 1
     retry_delay_seconds: float = 1.0
+    viral_min_heat_score: float = 150.0
+    viral_min_final_score: float = 0.3
+    viral_min_deep_engagement: int = 8
+    viral_max_age_hours: float = 168.0
     data_dir: Path = Path("data")
 
     @classmethod
@@ -52,4 +56,8 @@ class Settings:
             tavily_retries=_env_int("TAVILY_RETRIES", 2),
             serper_retries=_env_int("SERPER_RETRIES", 1),
             retry_delay_seconds=_env_float("RETRY_DELAY_SECONDS", 1.0),
+            viral_min_heat_score=_env_float("VIRAL_MIN_HEAT_SCORE", 150.0),
+            viral_min_final_score=_env_float("VIRAL_MIN_FINAL_SCORE", 0.3),
+            viral_min_deep_engagement=_env_int("VIRAL_MIN_DEEP_ENGAGEMENT", 8),
+            viral_max_age_hours=_env_float("VIRAL_MAX_AGE_HOURS", 168.0),
         )

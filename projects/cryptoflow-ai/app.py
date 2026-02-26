@@ -38,20 +38,24 @@ if search_btn:
             )
             st.subheader("Top 结果")
             if not report.top_posts:
-                st.info("未检索到符合条件的 X 内容，请尝试更具体的主题。")
+                st.info("无爆款文章")
             else:
                 for post in report.top_posts:
                     with st.container(border=True):
                         st.markdown(f"**#{post.rank} {post.title or 'Untitled'}**")
-                        st.write(post.content or "(无摘要)")
-                        st.markdown(f"链接: {post.url}")
+                        st.markdown(f"原始推文链接: {post.url}")
+                        st.markdown(f"热门选题趋势: `{post.trending_narrative or 'N/A'}`")
+                        st.markdown(f"核心矛盾点: {post.core_conflict_point or '暂无'}")
                         st.caption(
                             f"作者: {post.author_handle or '未知'} | "
-                            f"互动: ❤️ {post.likes} 🔁 {post.reposts} 💬 {post.replies} | "
-                            f"热度分: {post.engagement_score:.2f}"
+                            f"互动: ❤️ {post.likes} 🔁 {post.reposts} 🗨️ 引用 {post.quotes} 💬 回复 {post.replies} | "
+                            f"可信度: {post.interaction_confidence} | "
+                            f"Heat Score: {post.heat_score:.1f}/100 | Final Score: {post.final_score:.1f}/100"
                         )
 
             st.subheader("JSON 预览")
-            st.code(json.dumps(report.model_dump(), ensure_ascii=False, indent=2), language="json")
+            preview_payload = report.model_dump(mode="json")
+            preview_payload.pop("raw_results", None)
+            st.code(json.dumps(preview_payload, ensure_ascii=False, indent=2), language="json")
         except Exception as exc:
             st.error(f"执行失败: {exc}")
